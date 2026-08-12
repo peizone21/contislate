@@ -1,0 +1,871 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>場記表 Slate Log</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="場記表">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#171512">
+<link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxODAiIGhlaWdodD0iMTgwIj48cmVjdCB3aWR0aD0iMTgwIiBoZWlnaHQ9IjE4MCIgcng9IjM2IiBmaWxsPSIjMTcxNTEyIi8+PHJlY3QgeD0iNiIgeT0iNiIgd2lkdGg9IjE2OCIgaGVpZ2h0PSIxNjgiIHJ4PSIzMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZjBhNjNmIiBzdHJva2Utd2lkdGg9IjQiLz48dGV4dCB4PSI1MCUiIHk9IjU4JSIgZm9udC1zaXplPSI5NiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZG9taW5hbnQtYmFzZWxpbmU9Im1pZGRsZSI+8J+OrDwvdGV4dD48L3N2Zz4=">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxODAiIGhlaWdodD0iMTgwIj48cmVjdCB3aWR0aD0iMTgwIiBoZWlnaHQ9IjE4MCIgcng9IjM2IiBmaWxsPSIjMTcxNTEyIi8+PHJlY3QgeD0iNiIgeT0iNiIgd2lkdGg9IjE2OCIgaGVpZ2h0PSIxNjgiIHJ4PSIzMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZjBhNjNmIiBzdHJva2Utd2lkdGg9IjQiLz48dGV4dCB4PSI1MCUiIHk9IjU4JSIgZm9udC1zaXplPSI5NiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZG9taW5hbnQtYmFzZWxpbmU9Im1pZGRsZSI+8J+OrDwvdGV4dD48L3N2Zz4=">
+
+<style>
+  :root {
+    --bg:#171512; --panel:#221f1b; --panel2:#2a2621; --line:#3a352e;
+    --amber:#f0a63f; --amber-dim:#a67428;
+    --good:#4caf7d; --ng:#e2584a; --keep:#6f93d6; --false:#8a8378;
+    --text:#f3ede1; --muted:#9c9284;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); min-height:100vh;
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",-apple-system,sans-serif; font-size:14px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas, monospace; }
+  .app-wrap { display:flex; min-height:100vh; }
+  .sidebar { width:190px; flex-shrink:0; background:var(--panel); border-right:1px solid var(--line); padding:14px 10px; }
+  .sidebar-title { font-size:11px; color:var(--muted); letter-spacing:1px; margin-bottom:8px; padding:0 6px; }
+  .project-item { padding:9px 10px; border-radius:4px; cursor:pointer; font-size:13px; margin-bottom:4px; color:var(--text); word-break:break-word; }
+  .project-item.active { background:var(--amber); color:#14120f; font-weight:700; }
+  .project-item:hover:not(.active) { background:var(--panel2); }
+  .sidebar .btn { width:100%; margin-top:6px; justify-content:center; }
+  .main { flex:1; min-width:0; }
+  .header { display:flex; align-items:center; justify-content:space-between; padding:14px 18px;
+    border-bottom:1px solid var(--line); background:var(--panel); flex-wrap:wrap; gap:10px; }
+  .brand { display:flex; align-items:center; gap:10px; }
+  .brand-icon { font-size:22px; }
+  .brand-title-row { display:flex; align-items:center; gap:6px; }
+  .brand-title { font-weight:700; font-size:16px; letter-spacing:.5px; }
+  .brand-sub { color:var(--muted); font-size:12px; }
+  .daybar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:10px 18px;
+    background:var(--panel2); border-bottom:1px solid var(--line); }
+  select.sel { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:4px;
+    padding:6px 10px; font-size:13px; }
+  .btn { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line); background:var(--panel);
+    color:var(--text); padding:7px 12px; border-radius:4px; cursor:pointer; font-size:13px; }
+  .btn:hover { border-color:var(--amber-dim); }
+  .btn:disabled { opacity:.4; cursor:not-allowed; }
+  .btn-amber { background:var(--amber); color:#1a1410; border-color:var(--amber); font-weight:600; }
+  .btn-amber:hover { background:#ffb954; }
+  .icon-btn-sm { border:none; background:transparent; color:var(--muted); cursor:pointer; font-size:13px; padding:2px 4px; }
+  .icon-btn-sm:hover { color:var(--amber); }
+  .header-toggle { padding:8px 18px; background:var(--panel2); border-bottom:1px solid var(--line);
+    display:flex; align-items:center; gap:6px; cursor:pointer; color:var(--muted); font-size:12px; }
+  .header-panel { padding:12px 18px; background:var(--panel2); border-bottom:1px solid var(--line);
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; }
+  .field label { display:block; font-size:11px; color:var(--muted); margin-bottom:3px; letter-spacing:.3px; }
+  .field input { width:100%; background:var(--panel); border:1px solid var(--line); border-radius:4px;
+    padding:7px 9px; color:var(--text); font-size:13px; }
+  .field input:focus { outline:none; border-color:var(--amber); }
+  .entry-panel { padding:14px 18px; background:var(--panel); border-bottom:2px solid var(--amber-dim); }
+  .entry-title { font-size:12px; color:var(--amber); letter-spacing:1px; margin-bottom:10px; font-weight:600; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:10px; margin-bottom:10px; }
+  .grid .span2 { grid-column: span 2; }
+  .take-row { display:flex; gap:4px; }
+  .mini-btn { border:1px solid var(--line); background:var(--panel2); color:var(--muted); border-radius:4px;
+    padding:0 8px; cursor:pointer; font-size:12px; flex-shrink:0; }
+  .mini-btn:hover { color:var(--amber); border-color:var(--amber-dim); }
+  .cam-block { background:var(--panel2); border:1px solid var(--line); border-radius:6px; padding:10px; margin-bottom:10px; }
+  .cam-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; flex-wrap:wrap; gap:8px; }
+  .cam-label { font-size:12px; font-weight:700; }
+  .checkbox { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); cursor:pointer; }
+  .cam-row { display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap; }
+  .cam-row .field { flex:1; min-width:90px; }
+  .preview { font-size:11px; color:var(--muted); margin-top:6px; }
+  .preview b { color:var(--amber); font-family:ui-monospace,monospace; }
+  .status-row { display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap; }
+  .status-btn { display:flex; align-items:center; gap:6px; padding:8px 14px; border-radius:4px;
+    border:1.5px solid var(--line); background:var(--panel2); color:var(--muted); cursor:pointer;
+    font-size:13px; font-weight:600; }
+  textarea.remarks { width:100%; background:var(--panel2); border:1px solid var(--line); border-radius:4px;
+    padding:8px 10px; color:var(--text); font-size:13px; resize:vertical; min-height:38px; margin-bottom:10px;
+    font-family:inherit; }
+  textarea.remarks:focus { outline:none; border-color:var(--amber); }
+  .entry-actions { display:flex; gap:8px; justify-content:flex-end; }
+  .false-panel { padding:14px 18px; background:var(--panel2); border-bottom:1px solid var(--line); }
+  .false-title { font-size:12px; color:var(--false); letter-spacing:1px; margin-bottom:8px; font-weight:700; }
+  .false-hint { font-size:11px; color:var(--muted); margin-bottom:10px; line-height:1.6; }
+  .false-actions { display:flex; gap:8px; flex-wrap:wrap; }
+  .btn-false { background:transparent; border:1.5px solid var(--false); color:var(--false); font-weight:600; }
+  .btn-false:hover { background:var(--false); color:#14120f; }
+  .table-wrap { padding:14px 18px; overflow-x:auto; }
+  table.log { width:100%; border-collapse:collapse; font-size:12.5px; min-width:820px; }
+  table.log th { text-align:left; color:var(--muted); font-weight:600; padding:8px 8px; border-bottom:1px solid var(--line);
+    font-size:11px; letter-spacing:.4px; }
+  table.log td { padding:7px 8px; border-bottom:1px solid #2a2621; vertical-align:top; }
+  table.log tr:hover td { background:#201d19; }
+  .badge { display:inline-flex; padding:2px 8px; border-radius:3px; font-size:11px; font-weight:700; }
+  .row-actions { display:flex; gap:4px; }
+  .icon-btn { border:none; background:transparent; color:var(--muted); cursor:pointer; padding:4px 6px; border-radius:3px; font-size:13px; }
+  .icon-btn:hover { color:var(--text); background:var(--panel2); }
+  .empty { text-align:center; color:var(--muted); padding:40px 0; }
+  .counter { font-size:11px; color:var(--muted); padding:0 18px 10px; }
+  .save-err { color:var(--ng); font-size:11px; padding:4px 18px; display:none; }
+  .export-panel { padding:14px 18px; background:var(--panel2); border-top:1px solid var(--line); display:none; }
+  .export-hint { font-size:12px; color:var(--muted); margin-bottom:8px; line-height:1.6; }
+  .export-textarea { width:100%; min-height:140px; background:var(--panel); border:1px solid var(--line);
+    border-radius:4px; padding:10px; color:var(--text); font-size:11px; font-family:ui-monospace,monospace; margin-bottom:8px; }
+  .export-actions { display:flex; gap:8px; flex-wrap:wrap; }
+  .modal-overlay { position:fixed; inset:0; background:rgba(10,8,6,.7); display:none; align-items:center; justify-content:center; z-index:1000; padding:20px; }
+  .modal-box { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:18px; max-width:360px; width:100%; }
+  .modal-title { font-size:14px; font-weight:700; margin-bottom:12px; color:var(--amber); }
+  .modal-message { font-size:13px; color:var(--text); margin-bottom:6px; line-height:1.6; }
+  .modal-checkbox { display:flex; align-items:center; gap:8px; font-size:13px; margin:10px 0 2px; color:var(--muted); }
+  .modal-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; }
+  #printArea { display:none; }
+  @media print {
+    body > *:not(#printArea) { display:none !important; }
+    #printArea { display:block !important; background:#fff; color:#000; padding:12px; }
+    #printArea table { width:100%; border-collapse:collapse; font-size:10px; }
+    #printArea th, #printArea td { border:1px solid #999; padding:4px 5px; text-align:left; }
+    #printArea th { background:#eee; }
+    .print-head { display:flex; justify-content:space-between; margin-bottom:10px; font-size:12px; }
+    @page { size: A4 landscape; margin:10mm; }
+  }
+  @media (max-width: 640px) {
+    .app-wrap { flex-direction:column; }
+    .sidebar { width:100%; display:flex; flex-direction:row; overflow-x:auto; gap:6px;
+      border-right:none; border-bottom:1px solid var(--line); align-items:center; }
+    .sidebar-title { display:none; }
+    .project-item { flex-shrink:0; margin-bottom:0; white-space:nowrap; }
+    .sidebar .btn { width:auto; margin-top:0; flex-shrink:0; }
+  }
+  @media (max-width: 480px) {
+    .header { padding:10px 12px; }
+    .daybar { padding:8px 12px; }
+    .entry-panel, .table-wrap, .header-panel, .export-panel, .false-panel { padding:12px; }
+    .grid { grid-template-columns: repeat(2, 1fr); }
+    .grid .span2 { grid-column: span 2; }
+    .cam-row { flex-direction: column; align-items: stretch; }
+    .cam-row .field { min-width: 0; }
+    .cam-row button.btn { width: 100%; }
+    .status-btn, .btn { padding:9px 12px; font-size:13px; }
+    .false-actions { flex-direction: column; }
+    .false-actions .btn { width: 100%; }
+    .entry-actions { flex-direction: column-reverse; }
+    .entry-actions .btn { width: 100%; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+<div class="app-wrap">
+  <div class="sidebar">
+    <div class="sidebar-title">專案</div>
+    <div id="projectList"></div>
+    <button class="btn" id="btnAddProject">+ 新增專案</button>
+  </div>
+
+  <div class="main">
+    <div class="header">
+      <div class="brand">
+        <span class="brand-icon">🎬</span>
+        <div>
+          <div class="brand-title-row">
+            <div class="brand-title" id="brandTitle">未命名專案</div>
+            <button class="icon-btn-sm" id="btnRenameProject" title="重新命名">✎</button>
+          </div>
+          <div class="brand-sub" id="brandSub"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="daybar">
+      <select class="sel" id="daySelect"></select>
+      <button class="btn" id="btnAddDay">+ 新增拍攝日</button>
+      <button class="btn" id="btnUndo" disabled>↺ Undo</button>
+      <div style="flex:1"></div>
+      <button class="btn" id="btnExportToggle">⧉ 匯出資料</button>
+      <button class="btn btn-amber" id="btnDownload">⭳ 下載 TSV</button>
+      <button class="btn btn-amber" id="btnPrint">🖨 列印 / 存為 PDF</button>
+    </div>
+
+    <div class="header-toggle" id="headerToggle">▾ 拍攝日基本資料（Day / 日期 / 導演 / 場地）</div>
+    <div class="header-panel" id="headerPanel" style="display:none"></div>
+
+    <div class="export-panel" id="exportPanel">
+      <div class="export-hint">
+        這是目前拍攝日的完整資料（Tab 分隔）。「下載 TSV」會直接存成檔案，用 Excel／Google Sheets 開啟即可；也可以按「複製」貼到 Sheets 裡，會自動切成表格。要 PDF 就用「下載 TSV」開進 Sheets 後再下載為 PDF，或用上面「列印 / 存為 PDF」直接印出目前的表格。
+      </div>
+      <textarea class="export-textarea" id="exportText" readonly></textarea>
+      <div class="export-actions">
+        <button class="btn btn-amber" id="btnCopy">⧉ 複製資料</button>
+      </div>
+    </div>
+
+    <div class="false-panel">
+      <div class="false-title">⚠ FALSE TAKE 快速記錄</div>
+      <div class="false-hint">相機或聲音誤觸時用這裡記錄，不需要填場次/鏡位/TAKE。點下面按鈕會自動把該設備的 CLIP 編號往前跳一顆，並記一筆 FALSE TAKE。</div>
+      <div class="false-actions">
+        <button class="btn btn-false" id="btnFalseA">A CAM False Take（目前 <span id="falsePreviewA"></span>）</button>
+        <button class="btn btn-false" id="btnFalseB">B CAM False Take（目前 <span id="falsePreviewB"></span>）</button>
+        <button class="btn btn-false" id="btnFalseSound">SOUND False Take</button>
+      </div>
+    </div>
+
+    <div class="entry-panel">
+      <div class="entry-title" id="entryTitle">即時紀錄</div>
+      <div class="grid">
+        <div class="field"><label>場次 Scene</label><input id="f_scene" data-field="scene"></div>
+        <div class="field"><label>鏡位 Shot</label><input id="f_shot" data-field="shot"></div>
+        <div class="field"><label>TAKE</label>
+          <div class="take-row"><input id="f_take" data-field="take"><button class="mini-btn" id="btnBumpTake">+1</button></div>
+        </div>
+        <div class="field"><label>ISO</label><input id="f_iso" data-field="iso"></div>
+        <div class="field"><label>鏡頭焦距</label><input id="f_lens" data-field="lens"></div>
+        <div class="field"><label>光圈</label><input id="f_aperture" data-field="aperture"></div>
+        <div class="field"><label>FPS</label><input id="f_fps" data-field="fps"></div>
+        <div class="field"><label>畫面比例</label><input id="f_ar" data-field="ar"></div>
+        <div class="field"><label>Sound Clip</label><input id="f_sound" data-field="soundClip" class="mono"></div>
+      </div>
+
+      <div class="cam-block">
+        <div class="cam-head"><div class="cam-label">A CAM</div></div>
+        <div class="cam-row">
+          <div class="field"><label>記憶卡</label><input id="d_aCard" class="mono"></div>
+          <div class="field"><label>CLIP 編號</label>
+            <div class="take-row"><input id="d_aCounter" type="number" class="mono"><button class="mini-btn" id="btnBumpA">+1</button></div>
+          </div>
+          <button class="btn" id="btnChangeA">換卡</button>
+        </div>
+        <div class="preview">此顆若不手動填寫，將記錄為 <b id="previewA"></b></div>
+        <div class="field" style="margin-top:8px"><label>手動覆寫 A Clip（選填）</label><input id="f_aClip" data-field="aClip" class="mono"></div>
+      </div>
+
+      <div class="cam-block">
+        <div class="cam-head">
+          <div class="cam-label">B CAM</div>
+          <label class="checkbox"><input type="checkbox" id="f_useB"> 此顆有開 B 機</label>
+        </div>
+        <div id="bCamBody" style="display:none">
+          <div class="cam-row">
+            <div class="field"><label>記憶卡</label><input id="d_bCard" class="mono"></div>
+            <div class="field"><label>CLIP 編號</label>
+              <div class="take-row"><input id="d_bCounter" type="number" class="mono"><button class="mini-btn" id="btnBumpB">+1</button></div>
+            </div>
+            <button class="btn" id="btnChangeB">換卡</button>
+          </div>
+          <div class="preview">此顆若不手動填寫，將記錄為 <b id="previewB"></b></div>
+          <div class="field" style="margin-top:8px"><label>手動覆寫 B Clip（選填）</label><input id="f_bClip" data-field="bClip" class="mono"></div>
+        </div>
+      </div>
+
+      <div class="status-row" id="statusRow"></div>
+      <textarea class="remarks" id="f_remarks" data-field="remarks" placeholder="備註…"></textarea>
+      <div class="entry-actions">
+        <button class="btn" id="btnCancelEdit" style="display:none">✕ 取消編輯</button>
+        <button class="btn btn-amber" id="btnSave">💾 儲存紀錄</button>
+      </div>
+    </div>
+
+    <div class="save-err" id="saveErr">儲存失敗，請檢查瀏覽器儲存空間</div>
+    <div class="counter" id="entryCounter"></div>
+
+    <div class="table-wrap">
+      <table class="log" id="logTable" style="display:none">
+        <thead><tr>
+          <th>場次</th><th>鏡位</th><th>TAKE</th><th>A CAM</th><th>B CAM</th><th>SOUND</th>
+          <th>ISO</th><th>焦距</th><th>光圈</th><th>FPS</th><th>比例</th><th>狀態</th><th>備註</th><th></th>
+        </tr></thead>
+        <tbody id="logBody"></tbody>
+      </table>
+      <div class="empty" id="emptyMsg">尚無紀錄，開始拍攝後在上方即時輸入</div>
+    </div>
+  </div>
+</div>
+
+<div id="printArea"></div>
+
+<div class="modal-overlay" id="modalOverlay"><div class="modal-box" id="modalBox"></div></div>
+
+<script>
+(function(){
+  const STORAGE_KEY = 'slatelog:data';
+  const pad = (n,len=3)=>String(n).padStart(len,'0');
+  const NORMAL_STATUS = {
+    GOOD:{label:'GOOD', color:'#4caf7d', mark:'✓'},
+    NG:{label:'NG', color:'#e2584a', mark:'✕'},
+    KEEP:{label:'KEEP ROLL', color:'#6f93d6', mark:'●'},
+  };
+  const STATUS_META = Object.assign({}, NORMAL_STATUS, {
+    FALSE_A:{label:'FALSE TAKE (A)', color:'#8a8378'},
+    FALSE_B:{label:'FALSE TAKE (B)', color:'#8a8378'},
+    FALSE_SOUND:{label:'FALSE TAKE (SOUND)', color:'#8a8378'},
+  });
+  const esc = v => String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  function uid(p){ return p+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,7); }
+
+  function makeDay(idx, carryDay){
+    const d = new Date();
+    return {
+      id: uid('day'),
+      dayLabel: 'DAY ' + idx,
+      date: d.toISOString().slice(0,10),
+      director: (carryDay && carryDay.director) || '',
+      location: '',
+      aCard:'A001', aCounter:1,
+      bCard:'B001', bCounter:1,
+      entries: [],
+    };
+  }
+  function makeProject(name){
+    const d0 = makeDay(1, null);
+    return { id: uid('proj'), name: name || '未命名專案', currentDayId: d0.id, days: { [d0.id]: d0 } };
+  }
+  function emptyDraft(){
+    return {scene:'', shot:'S1', take:'1', useB:false, aClip:'', bClip:'', soundClip:'', iso:'800', lens:'35mm', aperture:'', fps:'24', ar:'2.39:1', status:'', remarks:''};
+  }
+
+  let data = null;
+  let draft = emptyDraft();
+  let editingId = null;
+  let undoStack = [];
+
+  function load(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw){
+        const parsed = JSON.parse(raw);
+        if (parsed.projects){ data = parsed; return; }
+        if (parsed.days){
+          // migrate old single-project format
+          const firstDay = Object.values(parsed.days)[0];
+          const proj = { id: uid('proj'), name: (firstDay && firstDay.title) || '未命名專案', currentDayId: parsed.currentDayId, days: parsed.days };
+          Object.values(proj.days).forEach(d => { delete d.title; });
+          data = { currentProjectId: proj.id, projects: { [proj.id]: proj } };
+          save();
+          return;
+        }
+      }
+    }catch(e){}
+    const p0 = makeProject('未命名專案');
+    data = { currentProjectId: p0.id, projects: { [p0.id]: p0 } };
+    save();
+  }
+  function save(){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); document.getElementById('saveErr').style.display='none'; }
+    catch(e){ document.getElementById('saveErr').style.display='block'; }
+  }
+  function curProject(){ return data.projects[data.currentProjectId]; }
+  function curDay(){ const p = curProject(); return p.days[p.currentDayId]; }
+
+  function previewA(){ const d=curDay(); return d.aCard+'-C'+pad(d.aCounter); }
+  function previewB(){ const d=curDay(); return d.bCard+'-C'+pad(d.bCounter); }
+  function shotNum(shot){
+    const m = String(shot||'').match(/^S?(\d+)$/i);
+    if (m) return m[1];
+    return String(shot||'').replace(/^S/i,'') || shot || '';
+  }
+  function suggestedSound(){
+    if (!draft.scene) return '';
+    const sn = shotNum(draft.shot);
+    const tMatch = String(draft.take||'').match(/^(\d+)$/);
+    const tk = tMatch ? pad(tMatch[1],2) : draft.take;
+    return 'SC' + draft.scene + '-S' + sn + 'T' + tk;
+  }
+
+  // ---------- modal helpers ----------
+  function closeModal(){
+    document.getElementById('modalOverlay').style.display = 'none';
+    document.getElementById('modalBox').innerHTML = '';
+  }
+  function showModal(opts){
+    const fields = opts.fields || [];
+    const checkboxes = opts.checkboxes || [];
+    const box = document.getElementById('modalBox');
+    box.innerHTML = `
+      <div class="modal-title">${esc(opts.title||'')}</div>
+      ${opts.message ? `<div class="modal-message">${esc(opts.message)}</div>` : ''}
+      ${fields.map(f=>`<div class="field" style="margin-bottom:10px"><label>${esc(f.label)}</label><input data-mfield="${esc(f.name)}" value="${esc(f.value||'')}"></div>`).join('')}
+      ${checkboxes.map(c=>`<label class="modal-checkbox"><input type="checkbox" data-mcheck="${esc(c.name)}" ${c.checked?'checked':''}> ${esc(c.label)}</label>`).join('')}
+      <div class="modal-actions">
+        <button class="btn" id="modalCancel">${esc(opts.cancelLabel||'取消')}</button>
+        <button class="btn btn-amber" id="modalOk">${esc(opts.submitLabel||'確定')}</button>
+      </div>`;
+    document.getElementById('modalOverlay').style.display = 'flex';
+    const firstInput = box.querySelector('input[data-mfield]');
+    if (firstInput){ firstInput.focus(); firstInput.select(); }
+    document.getElementById('modalCancel').onclick = closeModal;
+    document.getElementById('modalOk').onclick = () => {
+      const vals = {};
+      box.querySelectorAll('[data-mfield]').forEach(i => vals[i.dataset.mfield] = i.value);
+      box.querySelectorAll('[data-mcheck]').forEach(i => vals[i.dataset.mcheck] = i.checked);
+      closeModal();
+      if (opts.onSubmit) opts.onSubmit(vals);
+    };
+  }
+  function showConfirm(message, onYes){
+    const box = document.getElementById('modalBox');
+    box.innerHTML = `
+      <div class="modal-message">${esc(message)}</div>
+      <div class="modal-actions">
+        <button class="btn" id="modalCancel">取消</button>
+        <button class="btn btn-amber" id="modalOk">確定</button>
+      </div>`;
+    document.getElementById('modalOverlay').style.display = 'flex';
+    document.getElementById('modalCancel').onclick = closeModal;
+    document.getElementById('modalOk').onclick = () => { closeModal(); onYes(); };
+  }
+  function showAlertMsg(message){
+    const box = document.getElementById('modalBox');
+    box.innerHTML = `<div class="modal-message">${esc(message)}</div><div class="modal-actions"><button class="btn btn-amber" id="modalOk">好</button></div>`;
+    document.getElementById('modalOverlay').style.display = 'flex';
+    document.getElementById('modalOk').onclick = closeModal;
+  }
+
+  // ---------- undo ----------
+  function pushUndo(){
+    const d = curDay();
+    undoStack.push({
+      projectId: data.currentProjectId, dayId: d.id,
+      entries: JSON.parse(JSON.stringify(d.entries)),
+      aCard: d.aCard, aCounter: d.aCounter, bCard: d.bCard, bCounter: d.bCounter
+    });
+    if (undoStack.length > 25) undoStack.shift();
+    updateUndoBtn();
+  }
+  function updateUndoBtn(){
+    document.getElementById('btnUndo').disabled = undoStack.length === 0;
+  }
+  function undo(){
+    const snap = undoStack.pop();
+    if (!snap){ updateUndoBtn(); return; }
+    const p = data.projects[snap.projectId];
+    if (!p){ updateUndoBtn(); undo(); return; }
+    const d = p.days[snap.dayId];
+    if (!d){ updateUndoBtn(); undo(); return; }
+    d.entries = snap.entries;
+    d.aCard = snap.aCard; d.aCounter = snap.aCounter;
+    d.bCard = snap.bCard; d.bCounter = snap.bCounter;
+    data.currentProjectId = snap.projectId;
+    p.currentDayId = snap.dayId;
+    save();
+    draft = emptyDraft(); editingId = null;
+    renderAll();
+    updateUndoBtn();
+  }
+
+  // ---------- render pieces ----------
+  function renderSidebar(){
+    const list = Object.values(data.projects).sort((a,b)=> a.name.localeCompare(b.name,'zh-Hant'));
+    document.getElementById('projectList').innerHTML = list.map(p =>
+      `<div class="project-item ${p.id===data.currentProjectId?'active':''}" data-project="${p.id}">${esc(p.name)}</div>`
+    ).join('');
+  }
+  function renderBrand(){
+    const p = curProject();
+    const d = curDay();
+    document.getElementById('brandTitle').textContent = p.name;
+    let sub = d.dayLabel + ' · ' + d.date;
+    if (d.director) sub += ' · 導演 ' + d.director;
+    document.getElementById('brandSub').textContent = sub;
+  }
+  function renderDaySelect(){
+    const p = curProject();
+    const sel = document.getElementById('daySelect');
+    const list = Object.values(p.days).sort((a,b)=> a.date < b.date ? -1 : 1);
+    sel.innerHTML = list.map(d => `<option value="${d.id}" ${d.id===p.currentDayId?'selected':''}>${esc(d.dayLabel)} · ${esc(d.date)}</option>`).join('');
+  }
+  function renderHeaderPanel(){
+    const d = curDay();
+    document.getElementById('headerPanel').innerHTML = `
+      <div class="field"><label>Day 標籤</label><input data-dayfield="dayLabel" value="${esc(d.dayLabel)}"></div>
+      <div class="field"><label>日期</label><input type="date" data-dayfield="date" value="${esc(d.date)}"></div>
+      <div class="field"><label>導演</label><input data-dayfield="director" value="${esc(d.director)}"></div>
+      <div class="field"><label>場地</label><input data-dayfield="location" value="${esc(d.location)}"></div>
+    `;
+  }
+  function renderCamPreview(){
+    document.getElementById('previewA').textContent = previewA();
+    document.getElementById('previewB').textContent = previewB();
+    document.getElementById('falsePreviewA').textContent = previewA();
+    document.getElementById('falsePreviewB').textContent = previewB();
+    document.getElementById('d_aCard').value = curDay().aCard;
+    document.getElementById('d_aCounter').value = curDay().aCounter;
+    document.getElementById('d_bCard').value = curDay().bCard;
+    document.getElementById('d_bCounter').value = curDay().bCounter;
+    document.getElementById('f_aClip').placeholder = previewA();
+    document.getElementById('f_bClip').placeholder = previewB();
+  }
+  function renderSoundPlaceholder(){
+    document.getElementById('f_sound').placeholder = suggestedSound();
+  }
+  function renderEntryForm(){
+    document.getElementById('entryTitle').textContent = editingId ? '✎ 編輯紀錄' : '即時紀錄';
+    document.getElementById('f_scene').value = draft.scene;
+    document.getElementById('f_shot').value = draft.shot;
+    document.getElementById('f_take').value = draft.take;
+    document.getElementById('f_iso').value = draft.iso;
+    document.getElementById('f_lens').value = draft.lens;
+    document.getElementById('f_aperture').value = draft.aperture;
+    document.getElementById('f_fps').value = draft.fps;
+    document.getElementById('f_ar').value = draft.ar;
+    document.getElementById('f_sound').value = draft.soundClip;
+    document.getElementById('f_aClip').value = draft.aClip;
+    document.getElementById('f_bClip').value = draft.bClip;
+    document.getElementById('f_useB').checked = draft.useB;
+    document.getElementById('bCamBody').style.display = draft.useB ? 'block' : 'none';
+    document.getElementById('f_remarks').value = draft.remarks;
+    document.getElementById('btnCancelEdit').style.display = editingId ? 'inline-flex' : 'none';
+    document.getElementById('btnSave').innerHTML = editingId ? '💾 更新紀錄' : '💾 儲存紀錄';
+    renderCamPreview();
+    renderSoundPlaceholder();
+    renderStatusRow();
+  }
+  function renderStatusRow(){
+    const row = document.getElementById('statusRow');
+    row.innerHTML = Object.keys(NORMAL_STATUS).map(key => {
+      const meta = NORMAL_STATUS[key];
+      const active = draft.status === key;
+      const style = active ? `background:${meta.color};color:#14120f;border-color:${meta.color}` : '';
+      return `<button class="status-btn" data-status="${key}" style="${style}">${meta.mark} ${meta.label}</button>`;
+    }).join('');
+  }
+  function renderTable(){
+    const d = curDay();
+    document.getElementById('entryCounter').textContent = '今日已記錄 ' + d.entries.length + ' 顆鏡頭';
+    if (d.entries.length === 0){
+      document.getElementById('logTable').style.display = 'none';
+      document.getElementById('emptyMsg').style.display = 'block';
+      return;
+    }
+    document.getElementById('logTable').style.display = 'table';
+    document.getElementById('emptyMsg').style.display = 'none';
+    const rows = [...d.entries].reverse().map(e => {
+      const meta = STATUS_META[e.status];
+      const badge = meta ? `<span class="badge" style="background:${meta.color};color:#14120f">${meta.label}</span>` : '';
+      return `<tr>
+        <td>${esc(e.scene)}</td><td>${esc(e.shot)}</td><td class="mono">${esc(e.take)}</td>
+        <td class="mono">${esc(e.aClip)}</td><td class="mono">${esc(e.bClip)}</td><td class="mono">${esc(e.soundClip)}</td>
+        <td>${esc(e.iso)}</td><td>${esc(e.lens)}</td><td>${esc(e.aperture)}</td><td>${esc(e.fps)}</td><td>${esc(e.ar)}</td>
+        <td>${badge}</td><td>${esc(e.remarks)}</td>
+        <td><div class="row-actions">
+          <button class="icon-btn" data-edit="${e.id}">✎</button>
+          <button class="icon-btn" data-del="${e.id}">🗑</button>
+        </div></td>
+      </tr>`;
+    }).join('');
+    document.getElementById('logBody').innerHTML = rows;
+  }
+  function renderAll(){
+    renderSidebar();
+    renderBrand();
+    renderDaySelect();
+    renderHeaderPanel();
+    renderEntryForm();
+    renderTable();
+    updateUndoBtn();
+  }
+
+  // ---------- actions ----------
+  function bumpTake(){
+    const m = draft.take.match(/^(\d+)$/);
+    if (m){ draft.take = String(Number(m[1])+1); }
+    else { const m2 = draft.take.match(/^(.*?)(\d+)$/); if (m2) draft.take = m2[1] + (Number(m2[2])+1); }
+    document.getElementById('f_take').value = draft.take;
+    renderSoundPlaceholder();
+  }
+  function bumpClip(which){
+    pushUndo();
+    const d = curDay();
+    if (which==='A') d.aCounter += 1; else d.bCounter += 1;
+    save();
+    renderCamPreview();
+  }
+  function changeCard(which){
+    const d = curDay();
+    const field = which==='A' ? 'aCard' : 'bCard';
+    const counterField = which==='A' ? 'aCounter' : 'bCounter';
+    showModal({
+      title: '換卡 - ' + which + ' CAM',
+      fields: [{name:'card', label:'新的記憶卡編號', value:d[field]}],
+      checkboxes: [{name:'reset', label:'把 CLIP 編號重設為 001', checked:true}],
+      submitLabel: '確定換卡',
+      onSubmit: (vals) => {
+        pushUndo();
+        d[field] = vals.card;
+        if (vals.reset) d[counterField] = 1;
+        save();
+        renderCamPreview();
+      }
+    });
+  }
+  function logFalseTake(which){
+    const d = curDay();
+    if (which === 'A'){
+      pushUndo();
+      const clip = previewA();
+      d.aCounter += 1;
+      d.entries.push({id:uid('e'), scene:'', shot:'', take:'', aClip:clip, bClip:'', soundClip:'', iso:'', lens:'', aperture:'', fps:'', ar:'', status:'FALSE_A', remarks:''});
+      save(); renderCamPreview(); renderTable();
+    } else if (which === 'B'){
+      pushUndo();
+      const clip = previewB();
+      d.bCounter += 1;
+      d.entries.push({id:uid('e'), scene:'', shot:'', take:'', aClip:'', bClip:clip, soundClip:'', iso:'', lens:'', aperture:'', fps:'', ar:'', status:'FALSE_B', remarks:''});
+      save(); renderCamPreview(); renderTable();
+    } else {
+      pushUndo();
+      d.entries.push({id:uid('e'), scene:'', shot:'', take:'', aClip:'', bClip:'', soundClip:'FALSE TAKE', iso:'', lens:'', aperture:'', fps:'', ar:'', status:'FALSE_SOUND', remarks:''});
+      save(); renderTable();
+    }
+  }
+  function editFalseTake(id){
+    const e = curDay().entries.find(x => x.id === id);
+    if (!e) return;
+    let field, label;
+    if (e.status === 'FALSE_A'){ field='aClip'; label='A CAM Clip 編號'; }
+    else if (e.status === 'FALSE_B'){ field='bClip'; label='B CAM Clip 編號'; }
+    else { field='soundClip'; label='SOUND 檔案編號'; }
+    showModal({
+      title: '修改 ' + label,
+      fields: [{name:'val', label:label, value:e[field]}, {name:'remarks', label:'備註', value:e.remarks||''}],
+      submitLabel: '儲存',
+      onSubmit: (vals) => {
+        pushUndo();
+        e[field] = vals.val;
+        e.remarks = vals.remarks;
+        save();
+        renderTable();
+      }
+    });
+  }
+  function saveEntry(){
+    if (!draft.scene.trim()){ showAlertMsg('請輸入場次 (Scene)'); document.getElementById('f_scene').focus(); return; }
+    const usedAutoA = !draft.aClip.trim();
+    const usedAutoB = draft.useB && !draft.bClip.trim();
+    const finalA = draft.aClip.trim() || previewA();
+    const finalB = draft.useB ? (draft.bClip.trim() || previewB()) : '';
+    const finalSound = draft.soundClip.trim() || suggestedSound();
+    const d = curDay();
+    pushUndo();
+    if (editingId){
+      const idx = d.entries.findIndex(e => e.id === editingId);
+      if (idx > -1){ d.entries[idx] = Object.assign({}, d.entries[idx], draft, {aClip:finalA, bClip:finalB, soundClip:finalSound}); }
+      save();
+      editingId = null;
+      draft = emptyDraft();
+      renderEntryForm();
+      renderTable();
+      return;
+    }
+    const entry = Object.assign({id:uid('e')}, draft, {aClip:finalA, bClip:finalB, soundClip:finalSound});
+    d.entries.push(entry);
+    if (usedAutoA) d.aCounter += 1;
+    if (usedAutoB) d.bCounter += 1;
+    save();
+    const m = draft.take.match(/^(\d+)$/);
+    draft = Object.assign({}, draft, {
+      take: m ? String(Number(m[1])+1) : draft.take,
+      aClip:'', bClip:'', soundClip:'', status:'', remarks:''
+    });
+    renderEntryForm();
+    renderTable();
+  }
+  function startEdit(id){
+    const e = curDay().entries.find(x => x.id === id);
+    if (!e) return;
+    editingId = id;
+    draft = {scene:e.scene, shot:e.shot, take:e.take, useB: !!e.bClip, aClip:e.aClip, bClip:e.bClip,
+      soundClip:e.soundClip, iso:e.iso||'', lens:e.lens||'', aperture:e.aperture||'', fps:e.fps||'', ar:e.ar||'', status: NORMAL_STATUS[e.status] ? e.status : '', remarks:e.remarks};
+    renderEntryForm();
+    document.getElementById('f_scene').focus();
+  }
+  function cancelEdit(){ editingId = null; draft = emptyDraft(); renderEntryForm(); }
+  function deleteEntry(id){
+    showConfirm('確定刪除這筆紀錄？', () => {
+      pushUndo();
+      const d = curDay();
+      d.entries = d.entries.filter(e => e.id !== id);
+      save();
+      if (editingId === id) cancelEdit();
+      renderTable();
+    });
+  }
+  function addDay(){
+    const p = curProject();
+    const count = Object.keys(p.days).length + 1;
+    const nd = makeDay(count, curDay());
+    p.days[nd.id] = nd;
+    p.currentDayId = nd.id;
+    save();
+    draft = emptyDraft(); editingId = null;
+    renderAll();
+  }
+  function switchDay(id){
+    curProject().currentDayId = id;
+    save();
+    draft = emptyDraft(); editingId = null;
+    renderAll();
+  }
+  function addProject(){
+    showModal({
+      title: '新增專案',
+      fields: [{name:'name', label:'專案名稱', value:''}],
+      submitLabel: '新增',
+      onSubmit: (vals) => {
+        const proj = makeProject(vals.name.trim() || '未命名專案');
+        data.projects[proj.id] = proj;
+        data.currentProjectId = proj.id;
+        save();
+        draft = emptyDraft(); editingId = null;
+        renderAll();
+      }
+    });
+  }
+  function renameProject(){
+    const p = curProject();
+    showModal({
+      title: '重新命名專案',
+      fields: [{name:'name', label:'專案名稱', value:p.name}],
+      submitLabel: '儲存',
+      onSubmit: (vals) => {
+        p.name = vals.name.trim() || p.name;
+        save();
+        renderBrand();
+        renderSidebar();
+      }
+    });
+  }
+  function switchProject(id){
+    if (id === data.currentProjectId) return;
+    data.currentProjectId = id;
+    save();
+    draft = emptyDraft(); editingId = null;
+    renderAll();
+  }
+  function buildTSV(){
+    const clean = v => String(v==null?'':v).replace(/[\t\n\r]/g,' ').trim();
+    const headers = ['場次','鏡位','TAKE','A CAM','B CAM','SOUND','ISO','鏡頭焦距','光圈','FPS','畫面比例','GOOD/NG','備註'];
+    const rows = curDay().entries.map(e => [e.scene,e.shot,e.take,e.aClip,e.bClip,e.soundClip,e.iso,e.lens,e.aperture,e.fps,e.ar,(STATUS_META[e.status]||{}).label||'',e.remarks]);
+    return [headers, ...rows].map(r => r.map(clean).join('\t')).join('\n');
+  }
+  function downloadTSV(){
+    const text = buildTSV();
+    const blob = new Blob(['\uFEFF'+text], {type:'text/tab-separated-values;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const p = curProject(); const d = curDay();
+    a.download = '場記_'+p.name+'_'+d.dayLabel+'_'+d.date+'.tsv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+  function doPrint(){
+    const p = curProject(); const d = curDay();
+    const rows = d.entries.map(e => `<tr>
+        <td>${esc(e.scene)}</td><td>${esc(e.shot)}</td><td>${esc(e.take)}</td>
+        <td>${esc(e.aClip)}</td><td>${esc(e.bClip)}</td><td>${esc(e.soundClip)}</td>
+        <td>${esc(e.iso)}</td><td>${esc(e.lens)}</td><td>${esc(e.aperture)}</td><td>${esc(e.fps)}</td><td>${esc(e.ar)}</td>
+        <td>${esc((STATUS_META[e.status]||{}).label||'')}</td><td>${esc(e.remarks)}</td>
+      </tr>`).join('');
+    document.getElementById('printArea').innerHTML = `
+      <div class="print-head">
+        <div><strong>${esc(p.name)}</strong> — ${esc(d.dayLabel)} — ${esc(d.date)}</div>
+        <div>導演：${esc(d.director||'-')} ／ 場地：${esc(d.location||'-')}</div>
+      </div>
+      <table>
+        <thead><tr>
+          <th>場次</th><th>鏡位</th><th>TAKE</th><th>A CAM</th><th>B CAM</th><th>SOUND</th>
+          <th>ISO</th><th>焦距</th><th>光圈</th><th>FPS</th><th>比例</th><th>GOOD/NG</th><th>備註</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+    window.print();
+  }
+  async function copyExport(){
+    const text = buildTSV();
+    const ta = document.getElementById('exportText');
+    ta.value = text;
+    try{
+      await navigator.clipboard.writeText(text);
+      const btn = document.getElementById('btnCopy');
+      const old = btn.textContent;
+      btn.textContent = '✓ 已複製';
+      setTimeout(()=>{ btn.textContent = old; }, 2000);
+    }catch(e){
+      ta.focus(); ta.select();
+    }
+  }
+
+  // ---------- init ----------
+  load();
+  renderAll();
+
+  document.getElementById('projectList').addEventListener('click', e => {
+    const item = e.target.closest('[data-project]');
+    if (item) switchProject(item.dataset.project);
+  });
+  document.getElementById('btnAddProject').addEventListener('click', addProject);
+  document.getElementById('btnRenameProject').addEventListener('click', renameProject);
+  document.getElementById('daySelect').addEventListener('change', e => switchDay(e.target.value));
+  document.getElementById('btnAddDay').addEventListener('click', addDay);
+  document.getElementById('btnUndo').addEventListener('click', undo);
+  document.getElementById('headerToggle').addEventListener('click', () => {
+    const p = document.getElementById('headerPanel');
+    p.style.display = p.style.display === 'none' ? 'grid' : 'none';
+  });
+  document.getElementById('btnExportToggle').addEventListener('click', () => {
+    const p = document.getElementById('exportPanel');
+    const show = p.style.display !== 'block';
+    p.style.display = show ? 'block' : 'none';
+    if (show) document.getElementById('exportText').value = buildTSV();
+  });
+  document.getElementById('btnDownload').addEventListener('click', downloadTSV);
+  document.getElementById('btnPrint').addEventListener('click', doPrint);
+  document.getElementById('btnCopy').addEventListener('click', copyExport);
+  document.getElementById('btnBumpTake').addEventListener('click', bumpTake);
+  document.getElementById('btnBumpA').addEventListener('click', () => bumpClip('A'));
+  document.getElementById('btnBumpB').addEventListener('click', () => bumpClip('B'));
+  document.getElementById('btnChangeA').addEventListener('click', () => changeCard('A'));
+  document.getElementById('btnChangeB').addEventListener('click', () => changeCard('B'));
+  document.getElementById('btnFalseA').addEventListener('click', () => logFalseTake('A'));
+  document.getElementById('btnFalseB').addEventListener('click', () => logFalseTake('B'));
+  document.getElementById('btnFalseSound').addEventListener('click', () => logFalseTake('SOUND'));
+  document.getElementById('btnSave').addEventListener('click', saveEntry);
+  document.getElementById('btnCancelEdit').addEventListener('click', cancelEdit);
+  document.getElementById('f_useB').addEventListener('change', e => {
+    draft.useB = e.target.checked;
+    document.getElementById('bCamBody').style.display = draft.useB ? 'block' : 'none';
+  });
+  document.getElementById('modalOverlay').addEventListener('click', e => {
+    if (e.target.id === 'modalOverlay') closeModal();
+  });
+
+  document.querySelectorAll('[data-field]').forEach(el => {
+    el.addEventListener('input', () => {
+      draft[el.dataset.field] = el.value;
+      if (['scene','shot','take'].includes(el.dataset.field)) renderSoundPlaceholder();
+    });
+  });
+  document.getElementById('headerPanel').addEventListener('input', e => {
+    const f = e.target.dataset.dayfield;
+    if (!f) return;
+    curDay()[f] = e.target.value;
+    save();
+    renderBrand();
+    renderDaySelect();
+  });
+  document.getElementById('statusRow').addEventListener('click', e => {
+    const btn = e.target.closest('[data-status]');
+    if (!btn) return;
+    const key = btn.dataset.status;
+    draft.status = draft.status === key ? '' : key;
+    renderStatusRow();
+  });
+  document.getElementById('logBody').addEventListener('click', e => {
+    const editBtn = e.target.closest('[data-edit]');
+    const delBtn = e.target.closest('[data-del]');
+    if (editBtn) {
+      const entry = curDay().entries.find(x => x.id === editBtn.dataset.edit);
+      if (entry && entry.status && entry.status.indexOf('FALSE_') === 0) editFalseTake(entry.id);
+      else startEdit(editBtn.dataset.edit);
+    }
+    if (delBtn) deleteEntry(delBtn.dataset.del);
+  });
+})();
+</script>
+</body>
+</html>
